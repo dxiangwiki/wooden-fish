@@ -1,54 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>敲木鱼</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>木鱼祈福</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='90' font-size='90'>🪵</text></svg>">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;900&display=swap">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{
-  min-height:100vh;
-  background:#2c241c;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  font-family:system-ui, sans-serif;
-  color:#fff;
-  overflow:hidden;
-}
-.wrap{text-align:center}
-.count{font-size:32px;margin-bottom:24px;color:#ffe6b8}
-.tip{font-size:16px;margin-bottom:30px;color:#d4c2a8;height:22px}
-.fish{
-  width:300px;height:240px;
-  cursor:pointer;
-  position:relative;
-  user-select:none;
-}
-.fish svg{width:100%;height:100%;transition:transform 0.08s ease-out}
-.fish.active svg{transform:scale(0.94)}
-.boom{
-  position:absolute;
-  font-size:28px;
-  color:#ffe688;
-  font-weight:bold;
-  pointer-events:none;
-  animation:floatUp 1s forwards;
-}
-@keyframes floatUp{
-  0%{opacity:1;transform:translateY(0)}
-  100%{opacity:0;transform:translateY(-100px)}
-}
-.reset{
-  margin-top:32px;
-  padding:10px 22px;
-  border:1px solid #b89668;
-  background:transparent;
-  color:#ffe6b8;
-  border-radius:99px;
-  font-size:16px;
-  cursor:pointer;
-}
-.reset:hover{background:#443729}
+  :root {
+    --bg-deep: #1a120c;
+    --bg-warm: #2c1d12;
+    --wood-dark: #5a3418;
+    --wood-mid: #7a4a22;
+    --wood-light: #9c6530;
+    --gold: #e8c88a;
+    --ink: #f3e9d8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 30%, #3a2617 0%, var(--bg-warm) 45%, var(--bg-deep) 100%);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    overflow: hidden;
+    user-select: none;
+    position: relative;
+  }
+
+  .glow {
+    position: absolute;
+    width: 520px; height: 520px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,200,138,0.14) 0%, transparent 65%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -55%);
+    pointer-events: none;
+    transition: transform 0.15s ease;
+  }
+
+  .title {
+    font-size: clamp(26px, 5vw, 38px);
+    letter-spacing: 0.5em;
+    text-indent: 0.5em;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    margin-bottom: 14px;
+    z-index: 2;
+  }
+
+  .counter-wrap {
+    text-align: center;
+    margin-bottom: 8px;
+    z-index: 2;
+  }
+
+  .counter-label {
+    font-size: 15px;
+    letter-spacing: 0.35em;
+    text-indent: 0.35em;
+    color: rgba(243,233,216,0.65);
+    margin-bottom: 6px;
+  }
+
+  .counter {
+    font-size: clamp(40px, 8vw, 56px);
+    font-weight: 900;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    min-width: 3ch;
+    transition: transform 0.1s ease;
+  }
+
+  .counter.bump { transform: scale(1.12); }
+
+  .stage {
+    position: relative;
+    width: min(78vw, 380px);
+    height: min(58vw, 300px);
+    margin: 10px 0;
+    z-index: 2;
+  }
+
+  .woodblock {
+    position: absolute;
+    bottom: 8%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 70%;
+    cursor: pointer;
+    transition: transform 0.06s ease;
+  }
+
+  .woodblock.hit { animation: blockShake 0.18s ease; }
+
+  @keyframes blockShake {
+    0%   { transform: translateX(-50%) scale(1,1); }
+    30%  { transform: translateX(-50%) scale(1.04, 0.93); }
+    60%  { transform: translateX(-50%) scale(0.98, 1.03); }
+    100% { transform: translateX(-50%) scale(1,1); }
+  }
+
+  .mallet {
+    position: absolute;
+    top: 0;
+    right: 8%;
+    width: 34%;
+    transform-origin: 85% 85%;
+    transform: rotate(-28deg);
+    transition: transform 0.16s cubic-bezier(0.3, 1.6, 0.5, 1);
+    pointer-events: none;
+  }
+
+  .mallet.hit {
+    transform: rotate(14deg);
+    transition: transform 0.07s ease-in;
+  }
+
+  .ripple {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    width: 60%;
+    height: 40%;
+    border: 2px solid rgba(232,200,138,0.4);
+    border-radius: 50%;
+    transform: translate(-50%, 0) scale(0.6);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ripple.hit { animation: rippleOut 0.45s ease-out; }
+
+  @keyframes rippleOut {
+    0%   { opacity: 0.7; transform: translate(-50%, 0) scale(0.6); }
+    100% { opacity: 0;   transform: translate(-50%, 0) scale(1.4); }
+  }
+
+  .float-num {
+    position: absolute;
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    pointer-events: none;
+    animation: floatUp 0.9s ease-out forwards;
+    z-index: 3;
+  }
+
+  @keyframes floatUp {
+    0%   { opacity: 0; transform: translateY(10px) scale(0.7); }
+    20%  { opacity: 1; transform: translateY(0) scale(1.1); }
+    100% { opacity: 0; transform: translateY(-70px) scale(1); }
+  }
+
+  .blessing {
+    font-size: clamp(14px, 3vw, 17px);
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    color: rgba(243,233,216,0.55);
+    margin-top: 14px;
+    z-index: 2;
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  .controls {
+    margin-top: 22px;
+    display: flex;
+    gap: 16px;
+    z-index: 2;
+  }
+
+  button {
+    font-family: inherit;
+    background: rgba(232,200,138,0.1);
+    border: 1px solid rgba(232,200,138,0.35);
+    color: var(--gold);
+    padding: 10px 26px;
+    border-radius: 999px;
+    font-size: 15px;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+
+  button:hover { background: rgba(232,200,138,0.2); }
+  button:active { transform: scale(0.95); }
+
+  .hint {
+    position: absolute;
+    bottom: 18px;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: rgba(243,233,216,0.35);
+    z-index: 2;
+  }
 </style>
 </head>
+<body>
+
+<div class="glow" id="glow"></div>
+
+<div class="title">木鱼祈福</div>
+
+<div class="counter-wrap">
+  <div class="counter-label">功德计数</div>
+  <div class="counter" id="counter">0</div>
+</div>
+
+<div class="stage" id="stage">
+  <svg class="mallet" id="mallet" viewBox="0 0 120 60">
+    <defs>
+      <linearGradient id="malletWood" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#9c6530"/>
+        <stop offset="1" stop-color="#5a3418"/>
+      </linearGradient>
+    </defs>
+    <rect x="30" y="26" width="78" height="9" rx="4.5" fill="url(#malletWood)" transform="rotate(-12 30 30)"/>
+    <circle cx="24" cy="34" r="16" fill="url(#malletWood)"/>
+    <circle cx="19" cy="29" r="5" fill="#b97e44" opacity="0.6"/>
+  </svg>
+
+  <svg class="woodblock" id="woodblock" viewBox="0 0 300 220">
+    <defs>
+      <radialGradient id="bodyWood" cx="50%" cy="35%" r="75%">
+        <stop offset="0" stop-color="#a9743a"/>
+        <stop offset="55%" stop-color="#7a4a22"/>
+        <stop offset="100%" stop-color="#4a2a12"/>
+      </radialGradient>
+      <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3a210e"/>
+        <stop offset="1" stop-color="#241305"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="150" cy="198" rx="105" ry="14" fill="rgba(0,0,0,0.45)"/>
+    <path d="M 55 185 Q 40 80 150 60 Q 260 80 245 185 Q 150 210 55 185 Z" fill="url(#bodyWood)"/>
+    <ellipse cx="150" cy="86" rx="78" ry="22" fill="#b98548" opacity="0.35"/>
+    <path d="M 150 95 Q 138 130 150 175 Q 162 130 150 95 Z" fill="url(#belly)"/>
+    <path d="M 143 100 Q 134 130 143 170" stroke="#c99557" stroke-width="3" fill="none" opacity="0.5" stroke-linecap="round"/>
+    <path d="M 157 100 Q 166 130 157 170" stroke="#c99557" stroke-width="3" fill="none" opacity="0.5" stroke-linecap="round"/>
+    <path d="M 80 150 Q 150 172 220 150" stroke="#5a3418" stroke-width="2" fill="none" opacity="0.4"/>
+    <path d="M 72 125 Q 150 148 228 125" stroke="#5a3418" stroke-width="2" fill="none" opacity="0.3"/>
+  </svg>
+
+  <div class="ripple" id="ripple"></div>
+</div>
+
+<div class="blessing" id="blessing">心诚则灵 · 百福随行</div>
+
+<div class="controls">
+  <button id="resetBtn">重置功德</button>
+</div>
+
+<div class="hint">点击木鱼 或 按空格键</div>
+
+<script>
+(function () {
+  const counterEl = document.getElementById('counter');
+  const woodblock = document.getElementById('woodblock');
+  const mallet = document.getElementById('mallet');
+  const ripple = document.getElementById('ripple');
+  const stage = document.getElementById('stage');
+  const glow = document.getElementById('glow');
+  const resetBtn = document.getElementById('resetBtn');
+  const blessingEl = document.getElementById('blessing');
+
+  const BLESSINGS = [
+    '心诚则灵 · 百福随行',
+    '平安喜乐 · 万事顺遂',
+    '所求皆如愿 · 所行化坦途',
+    '消灾解厄 · 福慧增长',
+    '清心自在 · 喜乐安康',
+    '前程似锦 · 好运常伴'
+  ];
+
+  let count = 0;
+  try { count = parseInt(localStorage.getItem('muyu_count') || '0', 10) || 0; } catch (e) {}
+  counterEl.textContent = count;
+
+  let audioCtx = null;
+
+  function getCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playKnock() {
+    const ctx = getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(230, now);
+    osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.55, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+
+    const overtone = ctx.createOscillator();
+    overtone.type = 'triangle';
+    overtone.frequency.setValueAtTime(520, now);
+    overtone.frequency.exponentialRampToValueAtTime(300, now + 0.08);
+
+    const oGain = ctx.createGain();
+    oGain.gain.setValueAtTime(0.18, now);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+    overtone.connect(oGain);
+    oGain.connect(ctx.destination);
+    overtone.start(now);
+    overtone.stop(now + 0.12);
+
+    const noiseLen = Math.floor(ctx.sampleRate * 0.03);
+    const buffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < noiseLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / noiseLen);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const bandpass = ctx.createBiquadFilter();
+    bandpass.type = 'bandpass';
+    bandpass.frequency.value = 1800;
+    bandpass.Q.value = 1.2;
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.12, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+    noise.connect(bandpass);
+    bandpass.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+  }
+
+  function floatNumber() {
+    const span = document.createElement('span');
+    span.className = 'float-num';
+    span.textContent = '+1';
+    const stageRect = stage.getBoundingClientRect();
+    const left = stageRect.width / 2 + (Math.random() * 60 - 30);
+    const top = stageRect.height * 0.35;
+    span.style.left = left + 'px';
+    span.style.top = top + 'px';
+    stage.appendChild(span);
+    setTimeout(() => span.remove(), 900);
+  }
+
+  function knock() {
+    count += 1;
+    counterEl.textContent = count;
+    try { localStorage.setItem('muyu_count', String(count)); } catch (e) {}
+
+    playKnock();
+    floatNumber();
+
+    [woodblock, mallet, ripple].forEach(el => {
+      el.classList.remove('hit');
+      void el.offsetWidth;
+      el.classList.add('hit');
+    });
+
+    counterEl.classList.remove('bump');
+    void counterEl.offsetWidth;
+    counterEl.classList.add('bump');
+
+    glow.style.transform = 'translate(-50%, -55%) scale(1.08)';
+    setTimeout(() => { glow.style.transform = 'translate(-50%, -55%) scale(1)'; }, 120);
+
+    if (count % 10 === 0) {
+      blessingEl.textContent = BLESSINGS[Math.floor(count / 10) % BLESSINGS.length];
+    }
+  }
+
+  woodblock.addEventListener('click', knock);
+  stage.addEventListener('click', function (e) {
+    if (e.target === woodblock || woodblock.contains(e.target)) return;
+    knock();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      knock();
+    }
+  });
+
+  resetBtn.addEventListener('click', function () {
+    count = 0;
+    counterEl.textContent = '0';
+    try { localStorage.removeItem('muyu_count'); } catch (e) {}
+    blessingEl.textContent = BLESSINGS[0];
+  });
+})();
+</script>
+</body>
+</html>
