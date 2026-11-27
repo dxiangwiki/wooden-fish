@@ -1,9 +1,8 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>敲木鱼</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='90' font-size='90'>🪵</text></svg>">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{
@@ -53,88 +52,3 @@ body{
 .reset:hover{background:#443729}
 </style>
 </head>
-<body>
-<div class="wrap">
-  <div class="count">功德：<span id="num">0</span></div>
-  <div class="tip" id="tip"></div>
-  <div class="fish" id="fish">
-    <svg viewBox="0 0 300 240">
-      <ellipse cx="150" cy="140" rx="110" ry="70" fill="#8b5a2b"/>
-      <ellipse cx="150" cy="130" rx="90" ry="52" fill="#a06938"/>
-      <path d="M150 80 Q170 60 190 75" stroke="#5a381d" stroke-width="4" fill="none"/>
-      <circle cx="150" cy="62" r="14" fill="#704622"/>
-    </svg>
-  </div>
-  <button class="reset" id="reset">清零功德</button>
-</div>
-
-<script>
-// 祈福文案
-const words = [
-"平安喜乐","万事顺遂","福寿安康","烦恼消散",
-"所愿皆成","身心安宁","福慧增长","岁岁无忧"
-];
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-const numEl = document.getElementById('num');
-const tipEl = document.getElementById('tip');
-const fishEl = document.getElementById('fish');
-const resetEl = document.getElementById('reset');
-
-// 本地存储
-let count = Number(localStorage.getItem('fishCount')) || 0;
-numEl.textContent = count;
-
-// 播放木鱼声
-function playSound(){
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.type = 'sine';
-  osc.frequency.value = 320;
-  gain.gain.setValueAtTime(0, audioCtx.currentTime);
-  gain.gain.linearRampToValueAtTime(0.4, audioCtx.currentTime + 0.001);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-  osc.start();
-  osc.stop(audioCtx.currentTime + 0.35);
-}
-
-// 敲击
-function tap(){
-  count++;
-  localStorage.setItem('fishCount', count);
-  numEl.textContent = count;
-  playSound();
-  fishEl.classList.add('active');
-  setTimeout(()=>fishEl.classList.remove('active'),80);
-
-  // +1文字飘出
-  const b = document.createElement('div');
-  b.className = 'boom';
-  b.innerText = '+1';
-  b.style.left = "50%";
-  b.style.top = "40%";
-  fishEl.appendChild(b);
-  setTimeout(()=>b.remove(),1000);
-
-  // 每10次换寄语
-  if(count %10 ===0){
-    const idx = Math.floor(count/10 -1) % words.length;
-    tipEl.innerText = words[idx];
-    setTimeout(()=>tipEl.innerText="",2500);
-  }
-}
-
-fishEl.onclick = tap;
-document.onkeydown = e=>{if(e.code==='Space'){e.preventDefault();tap()}};
-
-resetEl.onclick = ()=>{
-  count=0;
-  localStorage.setItem('fishCount','0');
-  numEl.textContent=0;
-  tipEl.innerText="功德清零，从头再来";
-  setTimeout(()=>tipEl.innerText="",2000);
-}
-</script>
-</body>
-</html>
